@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>学生校园APP</title>
+    <!-- Tailwind CSS v3 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <!-- Supabase SDK -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- 统一的 Tailwind 配置 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3B82F6',
+                        secondary: '#10B981',
+                        warning: '#F59E0B',
+                        danger: '#EF4444',
+                        light: '#F3F4F6',
+                        dark: '#1F2937'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'card': '0 2px 8px rgba(0, 0, 0, 0.08)',
+                        'button': '0 2px 4px rgba(59, 130, 246, 0.3)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            /* 还原：基础页面样式，不强制布局，避免干扰其他页面 */
+            .page {
+                @apply h-full w-full bg-gray-50 overflow-y-auto;
+            }
+            .tab-active {
+                @apply text-primary border-b-2 border-primary;
+            }
+            .card-hover {
+                @apply transition-all duration-300 hover:shadow-lg hover:-translate-y-1;
+            }
+            .nav-item-active {
+                @apply text-primary;
+            }
+            .nav-item-inactive {
+                @apply text-gray-500;
+            }
+            .pull-to-refresh {
+                @apply h-12 flex items-center justify-center text-gray-500;
+            }
+            .scrollbar-hide::-webkit-scrollbar {
+                display: none;
+            }
+            .scrollbar-hide {
+                -ms-overflow-style: none;
+                scrollbar-width: none;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-dark font-sans">
+    <!-- 主容器 -->
+    <div id="app" class="max-w-md mx-auto bg-white min-h-screen flex flex-col">
+        <!-- 页面内容区域 -->
+        <main id="content" class="flex-1 overflow-hidden">
+            <!-- 首页 -->
+            <section id="home-page" class="page active">
+                <!-- 顶部搜索栏 -->
+                <div class="sticky top-0 z-10 bg-white border-b border-gray-100">
+                    <div class="flex items-center px-4 py-3">
+                        <div class="flex-1 relative">
+                            <input type="text" placeholder="搜索..." class="w-full pl-10 pr-4 py-2 rounded-full bg-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30">
+                            <i class="fa fa-search absolute left-3 top-2.5 text-gray-400"></i>
+                        </div>
+                        <button class="ml-3 text-gray-500">
+                            <i class="fa fa-bell-o text-lg"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 轮播图 -->
+                <div class="relative h-40 bg-gray-100 overflow-hidden">
+                    <div class="carousel-container flex transition-transform duration-300 h-full">
+                        <div class="carousel-item min-w-full h-full bg-blue-500 flex items-center justify-center">
+                            <span class="text-white text-lg font-medium">校园活动公告</span>
+                        </div>
+                        <div class="carousel-item min-w-full h-full bg-green-500 flex items-center justify-center">
+                            <span class="text-white text-lg font-medium">新生入学指南</span>
+                        </div>
+                        <div class="carousel-item min-w-full h-full bg-orange-500 flex items-center justify-center">
+                            <span class="text-white text-lg font-medium">奖学金申请</span>
+                        </div>
+                    </div>
+                    <!-- 轮播指示器 -->
+                    <div class="absolute bottom-2 left-0 right-0 flex justify-center">
+                        <div class="carousel-indicators flex space-x-1.5">
+                            <span class="w-2 h-2 rounded-full bg-white opacity-100"></span>
+                            <span class="w-2 h-2 rounded-full bg-white opacity-50"></span>
+                            <span class="w-2 h-2 rounded-full bg-white opacity-50"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 功能导航 -->
+                <div class="grid grid-cols-4 gap-4 py-5 px-2 bg-white">
+                    <div class="flex flex-col items-center">
+                        <div class="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center mb-1">
+                            <img src="https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/b0456d05177c482da38f3fa0712a61b1~tplv-a9rns2rl98-image.image?lk3s=8e244e95&rcl=20260428203717E15CE3C779F464EBCD0B&rrcfp=f06b921b&x-expires=1779971881&x-signature=BoaWu91vmD9G4s2tZc6Lxxm7HAc%3D" alt="失物招领" class="w-8 h-8 object-contain">
+                        </div>
+                        <span class="text-xs">失物招领</span>
+                    </div>
+                    <div class="flex flex-col items-center">
+                        <div class="w-12 h-12 rounded-full bg-green-50 flex items-center justify-center mb-1">
+                            <img src="https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/75144779a86249f3823206b56084ec0e~tplv-a9rns2rl98-image.image?lk3s=8e244e95&rcl=20260428203717E15CE3C779F464EBCD0B&rrcfp=f06b921b&x-expires=1779971881&x-signature=bvkbjxPBuzcoGtA%2BpL2tURw8ILA%3D" alt="学习讨论" class="w-8 h-8 object-contain">
+                        </div>
+                        <span class="text-xs">学习讨论</span>
+                    </div>
+                    <div class="flex flex-col items-center">
+                        <div class="w-12 h-12 rounded-full bg-orange-50 flex items-center justify-center mb-1">
+                            <img src="https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/b022fc52132e444db081461a6ba705a8~tplv-a9rns2rl98-image.image?lk3s=8e244e95&rcl=20260428203717E15CE3C779F464EBCD0B&rrcfp=f06b921b&x-expires=1779971881&x-signature=bQ6qJsh1bKspUkXTliafhiJ5l7I%3D" alt="志愿服务" class="w-8 h-8 object-contain">
+                        </div>
+                        <span class="text-xs">志愿服务</span>
+                    </div>
+                    <div class="flex flex-col items-center">
+                        <div class="w-12 h-12 rounded-full bg-red-50 flex items-center justify-center mb-1">
+                            <img src="https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/0f78d9b58715412eb867df6c5ef9b9aa~tplv-a9rns2rl98-image.image?lk3s=8e244e95&rcl=20260428203717E15CE3C779F464EBCD0B&rrcfp=f06b921b&x-expires=1779971883&x-signature=ID%2BPXWGvM6RnO7aUoEtuwMmf4HY%3D" alt="宿舍公告" class="w-8 h-8 object-contain">
+                        </div>
+                        <span class="text-xs">宿舍公告</span>
+                    </div>
+                </div>
+
+                <!-- 热门帖子 -->
+                <div class="mt-2 bg-white">
+                    <div class="flex items-center justify-between px-4 py-3 border-b border-gray-100">
+                        <h2 class="text-lg font-semibold">热门帖子</h2>
+                        <a href="#" class="text-sm text-gray-500 flex items-center" onclick="switchTab('forum-page')">
+                            查看更多
+                            <i class="fa fa-angle-right ml-1"></i>
+                        </a>
+                    </div>
+                    <div class="divide-y divide-gray-100">
+                        <!-- 帖子项 -->
+                        <div class="p-4 card-hover">
+                            <div class="flex justify-between items-start">
+                                <h3 class="text-base font-medium mb-1 line-clamp-2">寻找丢失的校园卡，有重谢！</h3>
+                                <span class="text-xs px-2 py-0.5 bg-blue-50 text-blue-600 rounded">失物招领</span>
+                            </div>
+                            <p class="text-sm text-gray-600 mb-2 line-clamp-2">今天中午在图书馆三楼丢失了校园卡，姓名：张明，卡号末尾四位是1234，有捡到的同学请联系我，非常感谢！</p>
+                            <div class="flex items-center text-xs text-gray-500">
+                                <span class="flex items-center">
+                                    <i class="fa fa-user-o mr-1"></i>
+                                    张明
+                                </span>
+                                <span class="mx-2">·</span>
+                                <span>2小时前</span>
+                                <span class="mx-2">·</span>
+                                <span class="flex items-center">
+                                    <i class="fa fa-comment-o mr-1"></i>
+                                    12
+                                </span>
+                                <span class="mx-2">·</span>
+                                <span class="flex items-center">
+                                    <i class="fa fa-heart-o mr-1"></i>
+                                    8
+                                </span>
+                            </div>
+                        </div>
+                        <div class="p-4 card-hover">
+                            <div class="flex justify-between items-start">
+                                <h3 class="text-base font-medium mb-1 line-clamp-2">高数期中考试复习资料分享</h3>
+                                <span class="text-xs px-2 py-0.5 bg-green-50 text-green-600 rounded">学习讨论</span>
+                            </div>
+                            <p class="text-sm text-gray-600 mb-2 line-clamp-2">整理了一些高数期中考试的复习资料，包括往年试题和重点难点，有需要的同学可以下载。</p>
+                            <div class="flex items-center text-xs text-gray-500">
+                                <span class="flex items-center">
+                                    <i class="fa fa-user-o mr-1"></i>
+                                    李华
+                                </span>
+                                <span class="mx-2">·</span>
+                                <span>昨天</span>
+                                <span class="mx-2">·</span>
+                                <span class="flex items-center">
+                                    <i class="fa fa-comment-o mr-1"></i>
+                                    28
+                                </span>
+                                <span class="mx-2">·</span>
+                                <span class="flex items-center">
+                                    <i class="fa fa-heart-o mr-1"></i>
+                                    45
+                                </span>
+                            </div>
+                        </div>
+                        <div class="p-4 card-hover">
+                            <div class="flex justify-between items-start">
+                                <h3 class="text-base font-medium mb-1 line-clamp-2">周末社区志愿服务活动招募</h3>
+                                <span class="text-xs px-2 py-0.5 bg-orange-50 text-orange-600 rounded">志愿服务</span>
+                            </div>
+                            <p class="text-sm text-gray-600 mb-2 line-clamp-2">本周六上午将在阳光社区开展志愿服务活动，主要是帮助老人打扫卫生和陪伴聊天，有兴趣的同学可以报名参加。</p>
+                            <div class="flex items-center text-xs text-gray-500">
+                                <span class="flex items-center">
+                                    <i class="fa fa-user-o mr-1"></i>
+                                    社团联合会
+                                </span>
+                                <span class="mx-2">·</span>
+                                <span>3天前</span>
+                                <span class="mx-2">·</span>
+                                <span class="flex items-center">
+                                    <i class="fa fa-comment-o mr-1"></i>
+                                    15
+                                </span>
+                                <span class="mx-2">·</span>
+                                <span class="flex items-center">
+                                    <i class="fa fa-heart-o mr-1"></i>
+                                    22
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 最新公告 -->
+                <div class="mt-2 bg-white mb-16">
+                    <div class="flex items-center justify-between px-4 py-3 border-b border-gray-100">
+                        <h2 class="text-lg font-semibold">最新公告</h2>
+                        <a href="#" class="text-sm text-gray-500 flex items-center" onclick="switchTab('notice-page')">
+                            查看更多
+                            <i class="fa fa-angle-right ml-1"></i>
+                        </a>
+                    </div>
+                    <div class="divide-y divide-gray-100">
+                        <!-- 公告项 -->
+                        <div class="p-4 card-hover">
+                            <div class="flex items-start">
+                                <div class="flex-1">
+                                    <h3 class="text-base font-medium mb-1">关于本周宿舍卫生检查的通知</h3>
+                                    <p class="text-sm text-gray-600 mb-2 line-clamp-2">本周四下午3点将进行宿舍卫生检查，请各宿舍做好准备，重点检查阳台和卫生间的清洁情况。</p>
+                                    <div class="flex items-center text-xs text-gray-500">
+                                        <span>宿舍管理处</span>
+                                        <span class="mx-2">·</span>
+                                        <span>今天 09:30</span>
+                                    </div>
+                                </div>
+                                <div class="ml-3 flex-shrink-0">
+                                    <span class="inline-block w-2 h-2 bg-red-500 rounded-full"></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="p-4 card-hover">
+                            <div class="flex items-start">
+                                <div class="flex-1">
+                                    <h3 class="text-base font-medium mb-1">宿舍区水电费缴纳通知</h3>
+                                    <p class="text-sm text-gray-600 mb-2 line-clamp-2">本月水电费账单已出，请各位同学在下周日前通过校园APP完成缴纳，逾期将产生滞纳金。</p>
+                                    <div class="flex items-center text-xs text-gray-500">
+                                        <span>后勤服务中心</span>
+                                        <span class="mx-2">·</span>
+                                        <span>昨天 16:45</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="p-4 card-hover">
+                            <div class="flex items-start">
+                                <div class="flex-1">
+                                    <h3 class="text-base font-medium mb-1">宿舍区热水系统维修通知</h3>
+                                    <p class="text-sm text-gray-600 mb-2 line-clamp-2">因热水系统故障，将于本周三晚上10点至次日早上6点进行维修，期间暂停供应热水，请各位同学提前做好准备。</p>
+                                    <div class="flex items-center text-xs text-gray-500">
+                                        <span>后勤服务中心</span>
+                                        <span class="mx-2">·</span>
+                                        <span>2天前</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 学生论坛页面 -->
+            <section id="forum-page" class="page hidden">
+                <!-- 顶部导航 -->
+                <div class="sticky top-0 z-10 bg-white border-b border-gray-100">
+                    <div class="flex items-center px-4 py-3">
+                        <h1 class="text-lg font-semibold flex-1">学生论坛</h1>
+                        <div class="relative flex-1 max-w-[150px]">
+                            <input type="text" id="forum-search-input" oninput="handleForumSearch()" placeholder="搜索标题..." class="w-full pl-8 pr-3 py-1.5 rounded-full bg-gray-100 text-xs focus:outline-none focus:ring-2 focus:ring-primary/30">
+                            <i class="fa fa-search absolute left-2.5 top-2 text-gray-400 text-xs"></i>
+                        </div>
+                    </div>
+                    <!-- 分类标签 -->
+                    <div class="overflow-x-auto scrollbar-hide">
+                        <div id="forum-categories" class="flex px-4 py-2 space-x-4 min-w-max">
+                            <button onclick="filterForumByCategory('全部')" class="tab-active px-3 py-1 text-sm font-medium">全部</button>
+                            <button onclick="filterForumByCategory('失物招领')" class="text-gray-600 px-3 py-1 text-sm font-medium">失物招领</button>
+                            <button onclick="filterForumByCategory('学习讨论')" class="text-gray-600 px-3 py-1 text-sm font-medium">学习讨论</button>
+                            <button onclick="filterForumByCategory('志愿服务')" class="text-gray-600 px-3 py-1 text-sm font-medium">志愿服务</button>
+                            <button onclick="filterForumByCategory('校园活动')" class="text-gray-600 px-3 py-1 text-sm font-medium">校园活动</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 帖子列表 -->
+                <div id="forum-list" class="bg-white divide-y divide-gray-100 mb-16">
+                    <!-- 动态帖子将插入此处 -->
+                </div>
+
+                <!-- 发布按钮 -->
+                <button id="publish-btn" class="fixed right-6 bottom-20 w-14 h-14 rounded-full bg-primary text-white shadow-button flex items-center justify-center">
+                    <i class="fa fa-plus text-xl"></i>
+                </button>
+            </section>
+
+            <!-- 宿舍公告页面 -->
+            <section id="notice-page" class="page hidden">
+                <!-- 顶部导航 -->
+                <div class="sticky top-0 z-10 bg-white border-b border-gray-100">
+                    <div class="flex items-center px-4 py-3">
+                        <h1 class="text-lg font-semibold flex-1">宿舍公告</h1>
+                        <button class="text-gray-500">
+                            <i class="fa fa-filter text-lg"></i>
+                        </button>
+                    </div>
+                    <!-- 分类标签 -->
+                    <div class="overflow-x-auto scrollbar-hide">
+                        <div id="notice-categories" class="flex px-4 py-2 space-x-4 min-w-max">
+                            <button onclick="filterNoticeByCategory('全部')" class="tab-active px-3 py-1 text-sm font-medium">全部</button>
+                            <button onclick="filterNoticeByCategory('卫生检查')" class="text-gray-600 px-3 py-1 text-sm font-medium">卫生检查</button>
+                            <button onclick="filterNoticeByCategory('水电维修')" class="text-gray-600 px-3 py-1 text-sm font-medium">水电维修</button>
+                            <button onclick="filterNoticeByCategory('安全通知')" class="text-gray-600 px-3 py-1 text-sm font-medium">安全通知</button>
+                            <button onclick="filterNoticeByCategory('其他')" class="text-gray-600 px-3 py-1 text-sm font-medium">其他</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 公告列表 -->
+                <div id="notice-list" class="bg-white divide-y divide-gray-100 mb-16">
+                    <!-- 公告内容将动态插入 -->
+                </div>
+            </section>
+
+            <!-- 个人中心页面 -->
+            <section id="profile-page" class="page hidden">
+                <!-- 未登录状态 -->
+                <div id="unlogged-content" class="p-8 flex flex-col items-center justify-center min-h-[80vh]">
+                    <div class="w-20 h-20 bg-blue-100 rounded-full flex items-center justify-center mb-6">
+                        <i class="fa fa-user-circle-o text-4xl text-blue-500"></i>
+                    </div>
+                    
+                    <!-- 登录表单 -->
+                    <div id="login-form" class="w-full">
+                        <h2 class="text-2xl font-bold mb-2 text-center">欢迎回来</h2>
+                        <p class="text-gray-500 mb-8 text-center">登录后即可享受更多精彩内容</p>
+                        <div class="space-y-4">
+                            <div class="relative">
+                                <i class="fa fa-user absolute left-3 top-3.5 text-gray-400"></i>
+                                <input type="text" id="login-account" placeholder="手机号码 / 邮箱" class="w-full pl-10 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/30">
+                            </div>
+                            <div class="relative">
+                                <i class="fa fa-lock absolute left-3 top-3.5 text-gray-400"></i>
+                                <input type="password" id="login-password" placeholder="请输入密码" class="w-full pl-10 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/30">
+                            </div>
+                            <button onclick="handleLogin()" class="w-full bg-primary text-white py-3 rounded-xl font-semibold shadow-button active:scale-95 transition-transform">
+                                立即登录
+                            </button>
+                            <div class="flex justify-between text-sm text-gray-500 px-1">
+                                <button class="hover:text-primary">忘记密码？</button>
+                                <button onclick="toggleAuthForm('register')" class="text-primary font-medium">新用户注册</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 注册表单 -->
+                    <div id="register-form" class="w-full hidden">
+                        <h2 class="text-2xl font-bold mb-2 text-center">加入我们</h2>
+                        <p class="text-gray-500 mb-8 text-center">创建账号，开始你的校园生活</p>
+                        <div class="space-y-4">
+                            <div class="relative">
+                                <i class="fa fa-user-o absolute left-3 top-3.5 text-gray-400"></i>
+                                <input type="text" id="reg-name" placeholder="设置昵称" class="w-full pl-10 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/30">
+                            </div>
+                            <div class="relative">
+                                <i class="fa fa-envelope-o absolute left-3 top-3.5 text-gray-400"></i>
+                                <input type="text" id="reg-account" placeholder="手机号码 / 邮箱" class="w-full pl-10 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/30">
+                            </div>
+                            <div class="flex space-x-2">
+                                <div class="relative flex-1">
+                                    <i class="fa fa-shield absolute left-3 top-3.5 text-gray-400"></i>
+                                    <input type="text" id="reg-code" placeholder="验证码" class="w-full pl-10 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/30">
+                                </div>
+                                <button id="send-code-btn" onclick="sendVerificationCode()" class="px-4 bg-gray-100 text-primary text-sm font-medium rounded-xl whitespace-nowrap">获取验证码</button>
+                            </div>
+                            <div class="relative">
+                                <i class="fa fa-lock absolute left-3 top-3.5 text-gray-400"></i>
+                                <input type="password" id="reg-password" placeholder="设置密码" class="w-full pl-10 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/30">
+                            </div>
+                            <button onclick="handleRegister()" class="w-full bg-secondary text-white py-3 rounded-xl font-semibold shadow-button active:scale-95 transition-transform">
+                                立即注册
+                            </button>
+                            <div class="text-center text-sm text-gray-500">
+                                已有账号？ <button onclick="toggleAuthForm('login')" class="text-primary font-medium">去登录</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 已登录状态 -->
+                <div id="logged-content" class="hidden">
+                    <!-- 顶部个人信息 -->
+                    <div id="user-profile-header" class="bg-cover bg-center p-5 transition-all duration-500" style="background-image: url('https://images.unsplash.com/photo-1557683316-973673baf926?q=80&w=1000&auto=format&fit=crop');">
+                        <div class="flex items-center relative group">
+                            <div class="relative">
+                                <img id="user-avatar" src="https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/00e92c194f3c417ca292781e94fe5578~tplv-a9rns2rl98-image.image?lk3s=8e244e95&rcl=20260428203717E15CE3C779F464EBCD0B&rrcfp=f06b921b&x-expires=1779971877&x-signature=kci9IdVUgnadSKhhKWeUhdBlObc%3D" alt="用户头像" class="w-16 h-16 rounded-full border-2 border-white object-cover">
+                                <label for="avatar-upload" class="absolute inset-0 flex items-center justify-center bg-black/40 rounded-full opacity-0 group-hover:opacity-100 cursor-pointer transition-opacity">
+                                    <i class="fa fa-camera text-white text-xs"></i>
+                                </label>
+                                <input type="file" id="avatar-upload" class="hidden" accept="image/*" onchange="uploadImage(this, 'avatar')">
+                            </div>
+                            <div class="ml-4 text-white drop-shadow-md">
+                                <h2 id="user-name" class="text-lg font-semibold">王小明</h2>
+                                <p id="user-dept" class="text-sm opacity-90">计算机科学与技术学院</p>
+                            </div>
+                            <div class="ml-auto flex space-x-2">
+                                <label for="bg-upload" class="text-white bg-white/20 hover:bg-white/30 rounded-full px-3 py-1 text-xs flex items-center cursor-pointer transition-colors">
+                                    <i class="fa fa-picture-o mr-1"></i> 更换背景
+                                </label>
+                                <input type="file" id="bg-upload" class="hidden" accept="image/*" onchange="uploadImage(this, 'bg')">
+                                <button class="text-white bg-white/20 rounded-full w-8 h-8 flex items-center justify-center">
+                                    <i class="fa fa-cog"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 功能菜单 -->
+                    <div class="bg-white mt-3 divide-y divide-gray-100">
+                        <div class="p-4">
+                            <h3 class="text-sm text-gray-500 mb-3">我的内容</h3>
+                            <div class="grid grid-cols-4 gap-2">
+                                <div class="flex flex-col items-center cursor-pointer" onclick="showUserContent('publish')">
+                                    <div class="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center mb-1">
+                                        <i class="fa fa-file-text-o text-blue-500"></i>
+                                    </div>
+                                    <span class="text-xs">我的发布</span>
+                                </div>
+                                <div class="flex flex-col items-center cursor-pointer" onclick="showUserContent('collect')">
+                                    <div class="w-12 h-12 rounded-full bg-yellow-50 flex items-center justify-center mb-1">
+                                        <i class="fa fa-star-o text-yellow-500"></i>
+                                    </div>
+                                    <span class="text-xs">我的收藏</span>
+                                </div>
+                                <div class="flex flex-col items-center cursor-pointer" onclick="showUserContent('like')">
+                                    <div class="w-12 h-12 rounded-full bg-red-50 flex items-center justify-center mb-1">
+                                        <i class="fa fa-heart-o text-red-500"></i>
+                                    </div>
+                                    <span class="text-xs">我的点赞</span>
+                                </div>
+                                <div class="flex flex-col items-center">
+                                    <div class="w-12 h-12 rounded-full bg-purple-50 flex items-center justify-center mb-1">
+                                        <i class="fa fa-bookmark-o text-purple-500"></i>
+                                    </div>
+                                    <span class="text-xs">我的草稿</span>
+                                </div>
+                                <div class="flex flex-col items-center cursor-pointer" onclick="showUserContent('follow')">
+                                    <div class="w-12 h-12 rounded-full bg-indigo-50 flex items-center justify-center mb-1">
+                                        <i class="fa fa-user-plus text-indigo-500"></i>
+                                    </div>
+                                    <span class="text-xs">我的关注</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="p-4">
+                            <h3 class="text-sm text-gray-500 mb-3">我的服务</h3>
+                            <div class="grid grid-cols-4 gap-2">
+                                <div class="flex flex-col items-center">
+                                    <div class="w-12 h-12 rounded-full bg-red-50 flex items-center justify-center mb-1">
+                                        <i class="fa fa-bell-o text-red-500"></i>
+                                    </div>
+                                    <span class="text-xs">消息通知</span>
+                                </div>
+                                <div class="flex flex-col items-center">
+                                    <div class="w-12 h-12 rounded-full bg-indigo-50 flex items-center justify-center mb-1">
+                                        <i class="fa fa-calendar-o text-indigo-500"></i>
+                                    </div>
+                                    <span class="text-xs">日程安排</span>
+                                </div>
+                                <div class="flex flex-col items-center">
+                                    <div class="w-12 h-12 rounded-full bg-teal-50 flex items-center justify-center mb-1">
+                                        <i class="fa fa-credit-card text-teal-500"></i>
+                                    </div>
+                                    <span class="text-xs">校园卡</span>
+                                </div>
+                                <div class="flex flex-col items-center">
+                                    <div class="w-12 h-12 rounded-full bg-gray-50 flex items-center justify-center mb-1">
+                                        <i class="fa fa-ellipsis-h text-gray-500"></i>
+                                    </div>
+                                    <span class="text-xs">更多服务</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 设置列表 -->
+                    <div class="bg-white mt-3 divide-y divide-gray-100 mb-16">
+                        <div class="p-4 flex items-center justify-between">
+                            <div class="flex items-center">
+                                <i class="fa fa-shield text-blue-500 w-6"></i>
+                                <span class="ml-3">账号与安全</span>
+                            </div>
+                            <i class="fa fa-angle-right text-gray-400"></i>
+                        </div>
+                        <div class="p-4 flex items-center justify-between">
+                            <div class="flex items-center">
+                                <i class="fa fa-bell text-blue-500 w-6"></i>
+                                <span class="ml-3">通知设置</span>
+                            </div>
+                            <i class="fa fa-angle-right text-gray-400"></i>
+                        </div>
+                        <div class="p-4 flex items-center justify-between">
+                            <div class="flex items-center">
+                                <i class="fa fa-paint-brush text-blue-500 w-6"></i>
+                                <span class="ml-3">外观设置</span>
+                            </div>
+                            <i class="fa fa-angle-right text-gray-400"></i>
+                        </div>
+                        <div class="p-4 flex items-center justify-between text-red-500 border-t border-gray-100 mt-4" onclick="handleLogout()">
+                            <div class="flex items-center mx-auto">
+                                <i class="fa fa-sign-out mr-2"></i>
+                                <span class="font-medium">退出登录</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 个人中心二级内容页 - 使用 fixed 彻底消除顶部间隙并锁定竖屏 -->
+            <section id="user-content-page" class="page hidden fixed inset-0 z-30 flex flex-col bg-gray-50 max-w-md mx-auto border-x border-gray-100 shadow-2xl">
+                <div class="flex-shrink-0 bg-white border-b border-gray-100 px-4 py-3 flex items-center">
+                    <button onclick="goBackFromUserContent()" class="mr-4 text-gray-500">
+                        <i class="fa fa-angle-left text-2xl"></i>
+                    </button>
+                    <h1 id="user-content-title" class="text-lg font-semibold">内容列表</h1>
+                </div>
+                <div id="user-content-list" class="flex-1 overflow-y-auto bg-white divide-y divide-gray-100">
+                    <!-- 内容将动态插入 -->
+                </div>
+            </section>
+
+            <!-- 帖子详情页 - 使用 fixed 彻底消除顶部间隙并锁定竖屏 -->
+            <section id="post-detail-page" class="page hidden fixed inset-0 z-30 flex flex-col bg-gray-50 max-w-md mx-auto border-x border-gray-100 shadow-2xl">
+                <div class="flex-shrink-0 bg-white border-b border-gray-100 px-4 py-3 flex items-center">
+                    <button onclick="switchTab('forum-page')" class="mr-4 text-gray-500">
+                        <i class="fa fa-angle-left text-2xl"></i>
+                    </button>
+                    <h1 class="text-lg font-semibold text-center flex-1 pr-8">帖子详情</h1>
+                </div>
+                <div class="flex-1 overflow-y-auto">
+                    <div id="post-detail-content" class="bg-white p-4 mb-2">
+                        <!-- 详情内容 -->
+                    </div>
+                    <div id="post-detail-comments" class="bg-white divide-y divide-gray-100 pb-24">
+                        <!-- 评论内容 -->
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- 底部导航栏 -->
+        <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white border-t border-gray-200 z-20">
+            <div class="flex justify-around h-16">
+                <button class="nav-item flex flex-col items-center justify-center nav-item-active" onclick="switchTab('home-page')">
+                    <i class="fa fa-home text-lg"></i>
+                    <span class="text-xs mt-1">首页</span>
+                </button>
+                <button class="nav-item flex flex-col items-center justify-center nav-item-inactive" onclick="switchTab('forum-page')">
+                    <i class="fa fa-comments-o text-lg"></i>
+                    <span class="text-xs mt-1">论坛</span>
+                </button>
+                <button class="nav-item flex flex-col items-center justify-center nav-item-inactive" onclick="switchTab('notice-page')">
+                    <i class="fa fa-bullhorn text-lg"></i>
+                    <span class="text-xs mt-1">公告</span>
+                </button>
+                <button class="nav-item flex flex-col items-center justify-center nav-item-inactive" onclick="switchTab('profile-page')">
+                    <i class="fa fa-user-o text-lg"></i>
+                    <span class="text-xs mt-1">我的</span>
+                </button>
+            </div>
+        </nav>
+    </div>
+
+    <!-- 发布帖子弹窗 -->
+    <div id="publish-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-end justify-center">
+        <div class="bg-white w-full rounded-t-xl p-5 transform transition-transform duration-300 translate-y-full">
+            <div class="flex justify-between items-center mb-5">
+                <h3 class="text-lg font-semibold">发布新帖子</h3>
+                <button id="close-modal" class="text-gray-500">
+                    <i class="fa fa-times text-xl"></i>
+                </button>
+            </div>
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-1">选择分类</label>
+                <div id="category-selector" class="grid grid-cols-4 gap-2">
+                    <button data-category="失物招领" class="border border-primary text-primary rounded-lg p-2 text-center text-sm bg-blue-50">
+                        <i class="fa fa-search mr-1"></i>失物招领
+                    </button>
+                    <button data-category="学习讨论" class="border border-gray-200 rounded-lg p-2 text-center text-sm hover:border-primary hover:text-primary">
+                        <i class="fa fa-book mr-1"></i>学习讨论
+                    </button>
+                    <button data-category="志愿服务" class="border border-gray-200 rounded-lg p-2 text-center text-sm hover:border-primary hover:text-primary">
+                        <i class="fa fa-heart mr-1"></i>志愿服务
+                    </button>
+                    <button data-category="校园活动" class="border border-gray-200 rounded-lg p-2 text-center text-sm hover:border-primary hover:text-primary">
+                        <i class="fa fa-ellipsis-h mr-1"></i>活动
+                    </button>
+                </div>
+            </div>
+            <div class="mb-4">
+                <label for="post-title" class="block text-sm font-medium text-gray-700 mb-1">标题</label>
+                <input type="text" id="post-title" class="w-full border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary/30" placeholder="请输入标题">
+            </div>
+            <div class="mb-4">
+                <label for="post-content" class="block text-sm font-medium text-gray-700 mb-1">内容</label>
+                <input type="text" id="post-content" class="w-full border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary/30" placeholder="请输入内容">
+            </div>
+            <button onclick="handlePublish()" class="w-full bg-primary text-white py-3 rounded-xl font-semibold shadow-button active:scale-95 transition-transform">
+                发布
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Supabase 初始化
+        const SUPABASE_URL = 'https://sjvqbtdskhbhabfhhpeb.supabase.co';
+        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNqdnFidGRza2hiaGFiZmhocGViIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3ODQ5NDA2NSwiZXhwIjoyMDk0MDcwMDY1fQ.ebqqIZDBSArtOcMXIDY4-5rSYozLu4crNEL4JlC0crI';
+        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        // 登录状态管理
+        let currentUser = JSON.parse(localStorage.getItem('currentUser')) || null;
+        let usersList = JSON.parse(localStorage.getItem('usersList')) || [];
+
+        function updateProfileUI() {
+            const unloggedContent = document.getElementById('unlogged-content');
+            const loggedContent = document.getElementById('logged-content');
+            
+            if (currentUser) {
+                unloggedContent.classList.add('hidden');
+                loggedContent.classList.remove('hidden');
+                
+                // 更新用户信息
+                document.getElementById('user-name').textContent = currentUser.name || '校园用户';
+                document.getElementById('user-dept').textContent = currentUser.dept || '普通用户';
+                
+                // 更新头像和背景
+                if (currentUser.avatar) {
+                    document.getElementById('user-avatar').src = currentUser.avatar;
+                }
+                if (currentUser.bg) {
+                    document.getElementById('user-profile-header').style.backgroundImage = `url('${currentUser.bg}')`;
+                } else {
+                    document.getElementById('user-profile-header').style.backgroundImage = "url('https://images.unsplash.com/photo-1557683316-973673baf926?q=80&w=1000&auto=format&fit=crop')";
+                }
+            } else {
+                unloggedContent.classList.remove('hidden');
+                loggedContent.classList.add('hidden');
+                toggleAuthForm('login'); // 默认显示登录
+            }
+        }
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            updateProfileUI();
+        });
+    </script>
+</body>
+</html>
